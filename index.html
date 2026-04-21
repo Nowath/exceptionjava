@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Java File Exceptions — Reference Guide</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Kanit:wght@400;700;800&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1f2d45;
+      --accent: #f97316;
+      --accent2: #38bdf8;
+      --accent3: #a78bfa;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(249,115,22,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(249,115,22,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glowing orbs */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(249,115,22,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-bottom {
+      position: fixed;
+      bottom: -200px; left: -100px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 60px 0 48px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 56px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(249,115,22,0.12);
+      border: 1px solid rgba(249,115,22,0.3);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 5px 14px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+    }
+
+    .badge::before { content: '☕'; font-size: 14px; }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    h1 span.accent { color: var(--accent); }
+    h1 span.dim { color: var(--muted); }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 540px;
+      line-height: 1.7;
+    }
+
+    /* ── SECTION TITLES ── */
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    section { margin-bottom: 64px; }
+
+    /* ── EXCEPTION HIERARCHY ── */
+    .tree {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 2;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .tree::before {
+      content: 'Exception Hierarchy';
+      position: absolute;
+      top: -11px; left: 20px;
+      background: var(--bg);
+      padding: 0 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .tree .root    { color: var(--accent); font-weight: 700; }
+    .tree .parent  { color: var(--accent2); }
+    .tree .child   { color: var(--green); }
+    .tree .comment { color: var(--muted); }
+    .tree .branch  { color: var(--border); user-select: none; }
+
+    /* ── EXCEPTION CARDS ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      transition: border-color 0.2s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .card.io::before      { background: var(--accent2); }
+    .card.nio::before     { background: var(--accent3); }
+    .card.security::before{ background: var(--yellow); }
+
+    .card:hover {
+      border-color: rgba(249,115,22,0.35);
+      transform: translateY(-2px);
+    }
+
+    .card-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+
+    .card.io .card-tag      { background: rgba(56,189,248,0.12); color: var(--accent2); }
+    .card.nio .card-tag     { background: rgba(167,139,250,0.12); color: var(--accent3); }
+    .card.security .card-tag{ background: rgba(251,191,36,0.12); color: var(--yellow); }
+
+    .card h3 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card .trigger {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card .trigger strong { color: var(--text); }
+
+    /* ── CODE BLOCKS ── */
+    .code-section { margin-bottom: 32px; }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 12px 20px;
+    }
+
+    .code-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .code-dots span {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    .code-dots span:nth-child(1) { background: #f87171; }
+    .code-dots span:nth-child(2) { background: #fbbf24; }
+    .code-dots span:nth-child(3) { background: #4ade80; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 0 10px 10px;
+      padding: 24px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.75;
+    }
+
+    .kw   { color: #f97316; }
+    .cls  { color: #38bdf8; }
+    .str  { color: #4ade80; }
+    .cmt  { color: #475569; font-style: italic; }
+    .met  { color: #a78bfa; }
+    .var  { color: #e2e8f0; }
+    .lit  { color: #fbbf24; }
+
+    /* ── KEY POINTS ── */
+    .tips {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .tip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .tip-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tip h4 {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .tip p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── QUICK REF TABLE ── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    thead { background: var(--surface2); }
+
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 14px 20px;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    td {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .tag-io      { color: var(--accent2); }
+    .tag-nio     { color: var(--accent3); }
+    .tag-lang    { color: var(--yellow); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: gap;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    footer span { font-family: 'JetBrains Mono', monospace; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    header, section {
+      animation: fadeUp 0.5s ease both;
+    }
+
+    section:nth-of-type(1) { animation-delay: 0.1s; }
+    section:nth-of-type(2) { animation-delay: 0.15s; }
+    section:nth-of-type(3) { animation-delay: 0.2s; }
+    section:nth-of-type(4) { animation-delay: 0.25s; }
+    section:nth-of-type(5) { animation-delay: 0.3s; }
+
+    /* ── CHECKED vs UNCHECKED ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .compare-box {
+      border-radius: 12px;
+      padding: 28px 26px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .compare-box.checked {
+      background: rgba(56,189,248,0.06);
+      border: 1px solid rgba(56,189,248,0.25);
+    }
+
+    .compare-box.unchecked {
+      background: rgba(248,113,113,0.06);
+      border: 1px solid rgba(248,113,113,0.25);
+    }
+
+    .compare-box h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .compare-box.checked h3   { color: var(--accent2); }
+    .compare-box.unchecked h3 { color: var(--red); }
+
+    .compare-box .sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+
+    .compare-box ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .compare-box ul li {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.55;
+      padding-left: 18px;
+      position: relative;
+    }
+
+    .compare-box.checked ul li::before {
+      content: '✓';
+      position: absolute; left: 0;
+      color: var(--accent2);
+      font-size: 0.8rem;
+    }
+
+    .compare-box.unchecked ul li::before {
+      content: '✗';
+      position: absolute; left: 0;
+      color: var(--red);
+      font-size: 0.8rem;
+    }
+
+    .compare-box ul li strong { color: var(--text); }
+
+    .compare-box .example-list {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ex-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+
+    .checked .ex-tag  { background: rgba(56,189,248,0.12); color: var(--accent2); }
+    .unchecked .ex-tag{ background: rgba(248,113,113,0.12); color: var(--red); }
+
+    .decision-flow {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .flow-row {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      padding: 16px 0;
+    }
+
+    .flow-icon {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .flow-icon.q { background: rgba(249,115,22,0.15); color: var(--accent); border: 1px solid rgba(249,115,22,0.3); }
+    .flow-icon.c { background: rgba(56,189,248,0.12); color: var(--accent2); border: 1px solid rgba(56,189,248,0.3); }
+    .flow-icon.u { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+    .flow-text { font-size: 0.85rem; line-height: 1.5; }
+    .flow-text strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 0.88rem; }
+    .flow-text span   { color: var(--muted); }
+
+    .flow-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── COMPARISON TABLE badge update ── */
+    .badge-checked   { display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px; border-radius:3px; background:rgba(56,189,248,0.12); color:var(--accent2); }
+    .badge-unchecked { display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px; border-radius:3px; background:rgba(248,113,113,0.12); color:var(--red); }
+
+    /* ── TRANSLATE BUTTON ── */
+    .translate-btn {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 100;
+      background: rgba(249,115,22,0.1);
+      border: 1px solid rgba(249,115,22,0.35);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      text-transform: uppercase;
+    }
+    .translate-btn:hover {
+      background: rgba(249,115,22,0.2);
+      border-color: rgba(249,115,22,0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .cards { grid-template-columns: 1fr; }
+      .tips  { grid-template-columns: 1fr; }
+      .compare-grid { grid-template-columns: 1fr; }
+      pre { font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="glow-bottom"></div>
+<button class="translate-btn" id="translate-btn">TH / ภาษาไทย</button>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">Java Reference Guide</div>
+    <h1>
+      File <span class="accent">Exceptions</span><br/>
+      <span class="dim">in Java</span>
+    </h1>
+    <p class="subtitle">
+      A complete reference for handling file-related exceptions using both
+      the classic <code style="color:var(--accent2)">java.io</code> and modern
+      <code style="color:var(--accent3)">java.nio.file</code> APIs.
+    </p>
+  </header>
+
+  <!-- SECTION 1: What is an Exception -->
+  <section>
+    <div class="section-label">01 — Basics</div>
+    <h2>What is an Exception?</h2>
+    <p style="color:var(--muted);line-height:1.8;max-width:660px;font-size:0.95rem;">
+      An <strong style="color:var(--text)">exception</strong> is an event that disrupts the normal
+      flow of a program during execution. Java uses a
+      <strong style="color:var(--accent)">try-catch-finally</strong> mechanism to detect and
+      recover from these errors gracefully, rather than crashing entirely.
+    </p>
+  </section>
+
+  <!-- SECTION 3: Exception Cards -->
+  <section>
+    <div class="section-label">03 — Types</div>
+    <h2>Common File Exceptions</h2>
+    <div class="cards">
+
+      <div class="card io">
+        <span class="card-tag">java.io</span>
+        <h3>FileNotFoundException</h3>
+        <p>Thrown when trying to open a file that does not exist or cannot be opened for reading/writing.</p>
+        <div class="trigger"><strong>Triggers:</strong> new FileReader(), new FileInputStream()</div>
+      </div>
+
+      <div class="card io">
+        <span class="card-tag">java.io</span>
+        <h3>IOException</h3>
+        <p>General I/O failure — the parent of most file exceptions. Catch it last as a fallback handler.</p>
+        <div class="trigger"><strong>Triggers:</strong> read(), write(), close()</div>
+      </div>
+
+      <div class="card io">
+        <span class="card-tag">java.io</span>
+        <h3>EOFException</h3>
+        <p>Thrown when the end of a file or stream is reached unexpectedly during input operations.</p>
+        <div class="trigger"><strong>Triggers:</strong> DataInputStream.readFully()</div>
+      </div>
+
+      <div class="card nio">
+        <span class="card-tag">java.nio.file</span>
+        <h3>NoSuchFileException</h3>
+        <p>NIO equivalent of FileNotFoundException. Thrown when a file or directory path cannot be found.</p>
+        <div class="trigger"><strong>Triggers:</strong> Files.delete(), Files.move()</div>
+      </div>
+
+      <div class="card nio">
+        <span class="card-tag">java.nio.file</span>
+        <h3>FileAlreadyExistsException</h3>
+        <p>Thrown when attempting to create a file or directory that already exists at the target path.</p>
+        <div class="trigger"><strong>Triggers:</strong> Files.createFile(), Files.copy()</div>
+      </div>
+
+      <div class="card nio">
+        <span class="card-tag">java.nio.file</span>
+        <h3>AccessDeniedException</h3>
+        <p>The OS denied access — usually a file permission issue on the filesystem level.</p>
+        <div class="trigger"><strong>Triggers:</strong> Files.delete(), Files.write()</div>
+      </div>
+
+      <div class="card nio">
+        <span class="card-tag">java.nio.file</span>
+        <h3>DirectoryNotEmptyException</h3>
+        <p>Thrown when trying to delete a directory that still contains files or subdirectories.</p>
+        <div class="trigger"><strong>Triggers:</strong> Files.delete(dirPath)</div>
+      </div>
+
+      <div class="card nio">
+        <span class="card-tag">java.nio.file</span>
+        <h3>InvalidPathException</h3>
+        <p>The path string contains illegal characters or is structurally invalid for the OS.</p>
+        <div class="trigger"><strong>Triggers:</strong> Paths.get("bad\0path")</div>
+      </div>
+
+      <div class="card security">
+        <span class="card-tag">java.lang</span>
+        <h3>SecurityException</h3>
+        <p>The JVM's security manager blocked the file operation due to access control policies.</p>
+        <div class="trigger"><strong>Triggers:</strong> SecurityManager.checkRead()</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECTION 4: Checked vs Unchecked -->
+  <section>
+    <div class="section-label">04 — Exception Types</div>
+    <h2>Checked vs Unchecked Exceptions</h2>
+
+    <div class="compare-grid">
+
+      <div class="compare-box checked">
+        <h3>Checked Exception</h3>
+        <div class="sub">Compile-time enforced</div>
+        <ul>
+          <li><strong>Must</strong> be handled with try-catch <em>or</em> declared with <code style="color:var(--accent2)">throws</code></li>
+          <li>The compiler <strong>refuses to compile</strong> code that ignores them</li>
+          <li>Represent <strong>recoverable</strong> conditions — the caller can reasonably handle it</li>
+          <li>Extend <code style="color:var(--accent2)">Exception</code> (but not <code>RuntimeException</code>)</li>
+          <li>Forces developers to <strong>think about failure cases</strong> explicitly</li>
+        </ul>
+        <div class="example-list">
+          <span class="ex-tag">IOException</span>
+          <span class="ex-tag">FileNotFoundException</span>
+          <span class="ex-tag">EOFException</span>
+          <span class="ex-tag">NoSuchFileException</span>
+          <span class="ex-tag">AccessDeniedException</span>
+        </div>
+      </div>
+
+      <div class="compare-box unchecked">
+        <h3>Unchecked Exception</h3>
+        <div class="sub">Runtime — not enforced</div>
+        <ul>
+          <li><strong>No obligation</strong> to catch or declare — compiler won't complain</li>
+          <li>Thrown at <strong>runtime</strong>, often indicating programming errors</li>
+          <li>Represent <strong>unrecoverable</strong> or unexpected conditions</li>
+          <li>Extend <code style="color:var(--red)">RuntimeException</code> or <code style="color:var(--red)">Error</code></li>
+          <li>Can <strong>propagate silently</strong> up the call stack if not caught</li>
+        </ul>
+        <div class="example-list">
+          <span class="ex-tag">InvalidPathException</span>
+          <span class="ex-tag">SecurityException</span>
+          <span class="ex-tag">NullPointerException</span>
+          <span class="ex-tag">IllegalArgumentException</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Decision flow -->
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:16px;">Use this flow to decide how to handle an exception:</p>
+    <div class="decision-flow">
+      <div class="flow-row">
+        <div class="flow-step">
+          <div class="flow-icon q">?</div>
+          <div class="flow-text">
+            <strong>Is it a Checked Exception?</strong>
+            <span>Does it extend Exception but NOT RuntimeException?</span>
+          </div>
+        </div>
+      </div>
+      <div class="flow-divider"></div>
+      <div class="flow-row" style="gap:20px;padding:16px 0 0;">
+        <div class="flow-step" style="flex-direction:column;align-items:flex-start;gap:10px;border-right:1px solid var(--border);padding-right:20px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="flow-icon c">✓</div>
+            <span style="font-size:0.82rem;font-weight:700;color:var(--accent2)">YES → Checked</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;padding-left:4px;">
+            You <strong style="color:var(--text)">must</strong> either:<br/>
+            • Wrap in <code style="color:var(--accent2)">try-catch</code><br/>
+            • Or add <code style="color:var(--accent2)">throws IOException</code> to the method
+          </div>
+        </div>
+        <div class="flow-step" style="flex-direction:column;align-items:flex-start;gap:10px;padding-left:4px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="flow-icon u">✗</div>
+            <span style="font-size:0.82rem;font-weight:700;color:var(--red)">NO → Unchecked</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;padding-left:4px;">
+            Handling is <strong style="color:var(--text)">optional</strong> but recommended:<br/>
+            • Fix the root cause (validate input)<br/>
+            • Or catch it if recovery is possible
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Code examples side by side -->
+    <div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:28px;">
+      <div>
+        <div class="code-header" style="border-radius:10px 10px 0 0;">
+          <span class="code-title" style="color:var(--accent2)">✓ Checked — must handle</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre style="border-radius:0 0 10px 10px;"><span class="cmt">// Option A: try-catch</span>
+<span class="kw">try</span> {
+    <span class="cls">Files</span>.<span class="met">delete</span>(<span class="cls">Paths</span>.<span class="met">get</span>(<span class="str">"a.txt"</span>));
+} <span class="kw">catch</span> (<span class="cls">IOException</span> e) {
+    e.<span class="met">printStackTrace</span>();
+}
+
+<span class="cmt">// Option B: declare throws</span>
+<span class="kw">void</span> <span class="met">deleteFile</span>() <span class="kw">throws</span> <span class="cls">IOException</span> {
+    <span class="cls">Files</span>.<span class="met">delete</span>(<span class="cls">Paths</span>.<span class="met">get</span>(<span class="str">"a.txt"</span>));
+}</pre>
+      </div>
+      <div>
+        <div class="code-header" style="border-radius:10px 10px 0 0;">
+          <span class="code-title" style="color:var(--red)">✗ Unchecked — optional</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre style="border-radius:0 0 10px 10px;"><span class="cmt">// Compiles fine without catch</span>
+<span class="cls">Path</span> p = <span class="cls">Paths</span>.<span class="met">get</span>(<span class="str">"file.txt"</span>);
+
+<span class="cmt">// But best practice: validate</span>
+<span class="kw">try</span> {
+    <span class="cls">Path</span> bad = <span class="cls">Paths</span>.<span class="met">get</span>(userInput);
+} <span class="kw">catch</span> (<span class="cls">InvalidPathException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"Bad path!"</span>);
+}</pre>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- SECTION 5: Quick Reference Table -->
+  <section>
+    <div class="section-label">05 — Quick Reference</div>
+    <h2>At a Glance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Exception</th>
+            <th>Package</th>
+            <th>Type</th>
+            <th>When It Occurs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">FileNotFoundException</td>
+            <td class="mono tag-io">java.io</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>File doesn't exist or can't be opened</td>
+          </tr>
+          <tr>
+            <td class="mono">IOException</td>
+            <td class="mono tag-io">java.io</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>General I/O failure (read/write error)</td>
+          </tr>
+          <tr>
+            <td class="mono">EOFException</td>
+            <td class="mono tag-io">java.io</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>Reached end of file unexpectedly</td>
+          </tr>
+          <tr>
+            <td class="mono">NoSuchFileException</td>
+            <td class="mono tag-nio">java.nio.file</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>File/directory path not found (NIO)</td>
+          </tr>
+          <tr>
+            <td class="mono">FileAlreadyExistsException</td>
+            <td class="mono tag-nio">java.nio.file</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>Creating a file that already exists</td>
+          </tr>
+          <tr>
+            <td class="mono">AccessDeniedException</td>
+            <td class="mono tag-nio">java.nio.file</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>No permission to read/write file</td>
+          </tr>
+          <tr>
+            <td class="mono">DirectoryNotEmptyException</td>
+            <td class="mono tag-nio">java.nio.file</td>
+            <td><span class="badge-checked">Checked</span></td>
+            <td>Deleting a non-empty directory</td>
+          </tr>
+          <tr>
+            <td class="mono">InvalidPathException</td>
+            <td class="mono tag-nio">java.nio.file</td>
+            <td><span class="badge-unchecked">Unchecked</span></td>
+            <td>Path string contains illegal characters</td>
+          </tr>
+          <tr>
+            <td class="mono">SecurityException</td>
+            <td class="mono tag-lang">java.lang</td>
+            <td><span class="badge-unchecked">Unchecked</span></td>
+            <td>Security manager blocks file access</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6: Code Examples -->
+  <section>
+    <div class="section-label">06 — Code Examples</div>
+    <h2>Implementation Patterns</h2>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span class="code-title">FileNotFoundException.java</span>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">try</span> {
+    <span class="cls">FileReader</span> fr = <span class="kw">new</span> <span class="cls">FileReader</span>(<span class="str">"missing.txt"</span>);
+} <span class="kw">catch</span> (<span class="cls">FileNotFoundException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"File not found: "</span> + e.<span class="met">getMessage</span>());
+}</pre>
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span class="code-title">BufferedReader with try-with-resources.java</span>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">try</span> (<span class="cls">BufferedReader</span> br = <span class="kw">new</span> <span class="cls">BufferedReader</span>(<span class="kw">new</span> <span class="cls">FileReader</span>(<span class="str">"file.txt"</span>))) {
+    <span class="cls">String</span> line;
+    <span class="kw">while</span> ((line = br.<span class="met">readLine</span>()) != <span class="kw">null</span>) {
+        <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(line);
+    }
+} <span class="kw">catch</span> (<span class="cls">FileNotFoundException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"File not found!"</span>);
+} <span class="kw">catch</span> (<span class="cls">IOException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"Read error: "</span> + e.<span class="met">getMessage</span>());
+}</pre>
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span class="code-title">NIO — NoSuchFileException.java</span>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">try</span> {
+    <span class="cls">Path</span> path = <span class="cls">Paths</span>.<span class="met">get</span>(<span class="str">"nonexistent.txt"</span>);
+    <span class="cls">Files</span>.<span class="met">delete</span>(path);
+} <span class="kw">catch</span> (<span class="cls">NoSuchFileException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"File doesn't exist: "</span> + e.<span class="met">getFile</span>());
+} <span class="kw">catch</span> (<span class="cls">IOException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"I/O error: "</span> + e.<span class="met">getMessage</span>());
+}</pre>
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span class="code-title">Multi-catch (Java 7+).java</span>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <pre><span class="kw">try</span> {
+    <span class="cls">Files</span>.<span class="met">copy</span>(source, target);
+} <span class="kw">catch</span> (<span class="cls">FileAlreadyExistsException</span> | <span class="cls">AccessDeniedException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"Conflict or permission issue: "</span> + e.<span class="met">getMessage</span>());
+} <span class="kw">catch</span> (<span class="cls">IOException</span> e) {
+    <span class="cls">System</span>.<span class="var">out</span>.<span class="met">println</span>(<span class="str">"General I/O error: "</span> + e.<span class="met">getMessage</span>());
+}</pre>
+    </div>
+  </section>
+
+  <!-- SECTION 7: Key Points -->
+  <section>
+    <div class="section-label">07 — Best Practices</div>
+    <h2>Key Points to Remember</h2>
+    <div class="tips">
+      <div class="tip">
+        <div class="tip-icon">📦</div>
+        <div>
+          <h4>java.io vs java.nio</h4>
+          <p><code style="color:var(--accent2)">java.io</code> is the classic API. <code style="color:var(--accent3)">java.nio.file</code> is modern with more specific, granular exceptions.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">🔒</div>
+        <div>
+          <h4>Try-with-resources</h4>
+          <p>Always use <code style="color:var(--accent)">try (...)</code> to auto-close streams. Prevents resource leaks even when exceptions occur.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">⬇️</div>
+        <div>
+          <h4>Catch Specific First</h4>
+          <p>Always catch specific exceptions before general ones. Put <code style="color:var(--accent2)">IOException</code> last as the fallback.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">✅</div>
+        <div>
+          <h4>Checked Exception</h4>
+          <p><code style="color:var(--accent2)">IOException</code> is a <strong>checked exception</strong> — you must either handle it or declare <code style="color:var(--green)">throws</code> in the method signature.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">⚡</div>
+        <div>
+          <h4>Multi-catch (Java 7+)</h4>
+          <p>Combine related exception types with <code style="color:var(--accent)">|</code> in a single catch block to reduce code duplication.</p>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">🧭</div>
+        <div>
+          <h4>Prefer NIO for New Code</h4>
+          <p>Use <code style="color:var(--accent3)">java.nio.file.Files</code> and <code style="color:var(--accent3)">Paths</code> in new projects — better exceptions, atomicity, and performance.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>Java File Exceptions — Reference Guide</span>
+    <span style="color:var(--border)">☕ Keep this page open while you code</span>
+  </footer>
+
+</div>
+
+<script>
+  const TRANSLATIONS = {
+    en: {
+      badge: 'Java Reference Guide',
+      h1: `File <span class="accent">Exceptions</span><br/><span class="dim">in Java</span>`,
+      subtitle: `A complete reference for handling file-related exceptions using both the classic <code style="color:var(--accent2)">java.io</code> and modern <code style="color:var(--accent3)">java.nio.file</code> APIs.`,
+      sec01: '01 — Basics', sec03: '03 — Types', sec04: '04 — Exception Types',
+      sec05: '05 — Quick Reference', sec06: '06 — Code Examples', sec07: '07 — Best Practices',
+      h2_01: 'What is an Exception?', h2_03: 'Common File Exceptions',
+      h2_04: 'Checked vs Unchecked Exceptions', h2_05: 'At a Glance',
+      h2_06: 'Implementation Patterns', h2_07: 'Key Points to Remember',
+      sec01_body: `An <strong style="color:var(--text)">exception</strong> is an event that disrupts the normal flow of a program during execution. Java uses a <strong style="color:var(--accent)">try-catch-finally</strong> mechanism to detect and recover from these errors gracefully, rather than crashing entirely.`,
+      card1_title: 'FileNotFoundException', card1_desc: 'Thrown when trying to open a file that does not exist or cannot be opened for reading/writing.', card1_trigger: '<strong>Triggers:</strong> new FileReader(), new FileInputStream()',
+      card2_title: 'IOException', card2_desc: 'General I/O failure — the parent of most file exceptions. Catch it last as a fallback handler.', card2_trigger: '<strong>Triggers:</strong> read(), write(), close()',
+      card3_title: 'EOFException', card3_desc: 'Thrown when the end of a file or stream is reached unexpectedly during input operations.', card3_trigger: '<strong>Triggers:</strong> DataInputStream.readFully()',
+      card4_title: 'NoSuchFileException', card4_desc: 'NIO equivalent of FileNotFoundException. Thrown when a file or directory path cannot be found.', card4_trigger: '<strong>Triggers:</strong> Files.delete(), Files.move()',
+      card5_title: 'FileAlreadyExistsException', card5_desc: 'Thrown when attempting to create a file or directory that already exists at the target path.', card5_trigger: '<strong>Triggers:</strong> Files.createFile(), Files.copy()',
+      card6_title: 'AccessDeniedException', card6_desc: 'The OS denied access — usually a file permission issue on the filesystem level.', card6_trigger: '<strong>Triggers:</strong> Files.delete(), Files.write()',
+      card7_title: 'DirectoryNotEmptyException', card7_desc: 'Thrown when trying to delete a directory that still contains files or subdirectories.', card7_trigger: '<strong>Triggers:</strong> Files.delete(dirPath)',
+      card8_title: 'InvalidPathException', card8_desc: 'The path string contains illegal characters or is structurally invalid for the OS.', card8_trigger: `<strong>Triggers:</strong> Paths.get("bad\\0path")`,
+      card9_title: 'SecurityException', card9_desc: "The JVM's security manager blocked the file operation due to access control policies.", card9_trigger: '<strong>Triggers:</strong> SecurityManager.checkRead()',
+      checked_title: 'Checked Exception', checked_sub: 'Compile-time enforced',
+      checked_li1: `<strong>Must</strong> be handled with try-catch <em>or</em> declared with <code style="color:var(--accent2)">throws</code>`,
+      checked_li2: 'The compiler <strong>refuses to compile</strong> code that ignores them',
+      checked_li3: 'Represent <strong>recoverable</strong> conditions — the caller can reasonably handle it',
+      checked_li4: `Extend <code style="color:var(--accent2)">Exception</code> (but not <code>RuntimeException</code>)`,
+      checked_li5: 'Forces developers to <strong>think about failure cases</strong> explicitly',
+      unchecked_title: 'Unchecked Exception', unchecked_sub: 'Runtime — not enforced',
+      unchecked_li1: "<strong>No obligation</strong> to catch or declare — compiler won't complain",
+      unchecked_li2: 'Thrown at <strong>runtime</strong>, often indicating programming errors',
+      unchecked_li3: 'Represent <strong>unrecoverable</strong> or unexpected conditions',
+      unchecked_li4: `Extend <code style="color:var(--red)">RuntimeException</code> or <code style="color:var(--red)">Error</code>`,
+      unchecked_li5: 'Can <strong>propagate silently</strong> up the call stack if not caught',
+      flow_intro: 'Use this flow to decide how to handle an exception:',
+      flow_q: 'Is it a Checked Exception?', flow_q_sub: 'Does it extend Exception but NOT RuntimeException?',
+      flow_yes: 'YES → Checked',
+      flow_yes_body: `You <strong style="color:var(--text)">must</strong> either:<br>• Wrap in <code style="color:var(--accent2)">try-catch</code><br>• Or add <code style="color:var(--accent2)">throws IOException</code> to the method`,
+      flow_no: 'NO → Unchecked',
+      flow_no_body: `Handling is <strong style="color:var(--text)">optional</strong> but recommended:<br>• Fix the root cause (validate input)<br>• Or catch it if recovery is possible`,
+      code_checked_header: '✓ Checked — must handle', code_unchecked_header: '✗ Unchecked — optional',
+      code_ex1: 'FileNotFoundException.java', code_ex2: 'BufferedReader with try-with-resources.java',
+      code_ex3: 'NIO — NoSuchFileException.java', code_ex4: 'Multi-catch (Java 7+).java',
+      th1: 'Exception', th2: 'Package', th3: 'Type', th4: 'When It Occurs',
+      td1: "File doesn't exist or can't be opened", td2: 'General I/O failure (read/write error)',
+      td3: 'Reached end of file unexpectedly', td4: 'File/directory path not found (NIO)',
+      td5: 'Creating a file that already exists', td6: 'No permission to read/write file',
+      td7: 'Deleting a non-empty directory', td8: 'Path string contains illegal characters',
+      td9: 'Security manager blocks file access',
+      tip1_h: 'java.io vs java.nio', tip1_p: `<code style="color:var(--accent2)">java.io</code> is the classic API. <code style="color:var(--accent3)">java.nio.file</code> is modern with more specific, granular exceptions.`,
+      tip2_h: 'Try-with-resources', tip2_p: `Always use <code style="color:var(--accent)">try (...)</code> to auto-close streams. Prevents resource leaks even when exceptions occur.`,
+      tip3_h: 'Catch Specific First', tip3_p: `Always catch specific exceptions before general ones. Put <code style="color:var(--accent2)">IOException</code> last as the fallback.`,
+      tip4_h: 'Checked Exception', tip4_p: `<code style="color:var(--accent2)">IOException</code> is a <strong>checked exception</strong> — you must either handle it or declare <code style="color:var(--green)">throws</code> in the method signature.`,
+      tip5_h: 'Multi-catch (Java 7+)', tip5_p: `Combine related exception types with <code style="color:var(--accent)">|</code> in a single catch block to reduce code duplication.`,
+      tip6_h: 'Prefer NIO for New Code', tip6_p: `Use <code style="color:var(--accent3)">java.nio.file.Files</code> and <code style="color:var(--accent3)">Paths</code> in new projects — better exceptions, atomicity, and performance.`,
+      footer1: 'Java File Exceptions — Reference Guide', footer2: '☕ Keep this page open while you code',
+      btn: 'TH / ภาษาไทย',
+    },
+    th: {
+      badge: 'คู่มืออ้างอิง Java',
+      h1: `<span class="accent">ข้อยกเว้นไฟล์</span><br/><span class="dim">ใน Java</span>`,
+      subtitle: `คู่มืออ้างอิงสมบูรณ์สำหรับการจัดการข้อยกเว้นที่เกี่ยวข้องกับไฟล์ โดยใช้ทั้ง <code style="color:var(--accent2)">java.io</code> แบบคลาสสิก และ <code style="color:var(--accent3)">java.nio.file</code> แบบสมัยใหม่`,
+      sec01: '01 — พื้นฐาน', sec03: '03 — ประเภท', sec04: '04 — ประเภทข้อยกเว้น',
+      sec05: '05 — อ้างอิงด่วน', sec06: '06 — ตัวอย่างโค้ด', sec07: '07 — แนวปฏิบัติที่ดี',
+      h2_01: 'ข้อยกเว้นคืออะไร?', h2_03: 'ข้อยกเว้นไฟล์ทั่วไป',
+      h2_04: 'ข้อยกเว้น Checked กับ Unchecked', h2_05: 'ภาพรวม',
+      h2_06: 'รูปแบบการใช้งาน', h2_07: 'จุดสำคัญที่ควรจำ',
+      sec01_body: `<strong style="color:var(--text)">ข้อยกเว้น</strong>คือเหตุการณ์ที่ขัดขวางการทำงานปกติของโปรแกรมระหว่างการทำงาน Java ใช้กลไก <strong style="color:var(--accent)">try-catch-finally</strong> เพื่อตรวจจับและฟื้นตัวจากข้อผิดพลาดเหล่านี้อย่างสง่างาม แทนที่จะหยุดทำงานโดยสมบูรณ์`,
+      card1_title: 'FileNotFoundException', card1_desc: 'เกิดขึ้นเมื่อพยายามเปิดไฟล์ที่ไม่มีอยู่ หรือไม่สามารถเปิดเพื่ออ่าน/เขียนได้', card1_trigger: '<strong>Triggers:</strong> new FileReader(), new FileInputStream()',
+      card2_title: 'IOException', card2_desc: 'ความล้มเหลว I/O ทั่วไป — เป็น parent ของข้อยกเว้นไฟล์ส่วนใหญ่ จับมันไว้เป็นอันดับสุดท้ายในฐานะตัวจัดการสำรอง', card2_trigger: '<strong>Triggers:</strong> read(), write(), close()',
+      card3_title: 'EOFException', card3_desc: 'เกิดขึ้นเมื่อถึงจุดสิ้นสุดของไฟล์หรือสตรีมโดยไม่คาดคิดในระหว่างการอ่านข้อมูล', card3_trigger: '<strong>Triggers:</strong> DataInputStream.readFully()',
+      card4_title: 'NoSuchFileException', card4_desc: 'เทียบเท่า FileNotFoundException ใน NIO เกิดขึ้นเมื่อไม่พบเส้นทางไฟล์หรือไดเรกทอรี', card4_trigger: '<strong>Triggers:</strong> Files.delete(), Files.move()',
+      card5_title: 'FileAlreadyExistsException', card5_desc: 'เกิดขึ้นเมื่อพยายามสร้างไฟล์หรือไดเรกทอรีที่มีอยู่แล้วในเส้นทางปลายทาง', card5_trigger: '<strong>Triggers:</strong> Files.createFile(), Files.copy()',
+      card6_title: 'AccessDeniedException', card6_desc: 'ระบบปฏิบัติการปฏิเสธการเข้าถึง — มักเป็นปัญหาสิทธิ์ไฟล์ในระดับระบบไฟล์', card6_trigger: '<strong>Triggers:</strong> Files.delete(), Files.write()',
+      card7_title: 'DirectoryNotEmptyException', card7_desc: 'เกิดขึ้นเมื่อพยายามลบไดเรกทอรีที่ยังมีไฟล์หรือไดเรกทอรีย่อยอยู่', card7_trigger: '<strong>Triggers:</strong> Files.delete(dirPath)',
+      card8_title: 'InvalidPathException', card8_desc: 'สตริงเส้นทางมีอักขระที่ไม่ถูกต้อง หรือมีโครงสร้างที่ไม่ถูกต้องสำหรับระบบปฏิบัติการ', card8_trigger: `<strong>Triggers:</strong> Paths.get("bad\\0path")`,
+      card9_title: 'SecurityException', card9_desc: 'Security Manager ของ JVM บล็อกการดำเนินการไฟล์เนื่องจากนโยบายควบคุมการเข้าถึง', card9_trigger: '<strong>Triggers:</strong> SecurityManager.checkRead()',
+      checked_title: 'Checked Exception', checked_sub: 'บังคับในเวลาคอมไพล์',
+      checked_li1: `<strong>ต้อง</strong>จัดการด้วย try-catch <em>หรือ</em>ประกาศด้วย <code style="color:var(--accent2)">throws</code>`,
+      checked_li2: 'คอมไพเลอร์<strong>ปฏิเสธที่จะคอมไพล์</strong>โค้ดที่ไม่สนใจข้อยกเว้นเหล่านี้',
+      checked_li3: 'แสดงถึงเงื่อนไขที่<strong>สามารถกู้คืนได้</strong> — ผู้เรียกสามารถจัดการได้อย่างเหมาะสม',
+      checked_li4: `สืบทอดจาก <code style="color:var(--accent2)">Exception</code> (แต่ไม่ใช่ <code>RuntimeException</code>)`,
+      checked_li5: 'บังคับให้นักพัฒนา<strong>คิดถึงกรณีล้มเหลว</strong>อย่างชัดเจน',
+      unchecked_title: 'Unchecked Exception', unchecked_sub: 'รันไทม์ — ไม่บังคับ',
+      unchecked_li1: '<strong>ไม่มีข้อผูกมัด</strong>ในการจับหรือประกาศ — คอมไพเลอร์จะไม่บ่น',
+      unchecked_li2: 'เกิดขึ้นใน<strong>รันไทม์</strong> มักบ่งชี้ถึงข้อผิดพลาดในการเขียนโปรแกรม',
+      unchecked_li3: 'แสดงถึงเงื่อนไขที่<strong>ไม่สามารถกู้คืนได้</strong>หรือไม่คาดคิด',
+      unchecked_li4: `สืบทอดจาก <code style="color:var(--red)">RuntimeException</code> หรือ <code style="color:var(--red)">Error</code>`,
+      unchecked_li5: 'สามารถ<strong>แพร่กระจายขึ้น call stack อย่างเงียบๆ</strong> หากไม่ถูกจับ',
+      flow_intro: 'ใช้ flow นี้เพื่อตัดสินใจว่าจะจัดการข้อยกเว้นอย่างไร:',
+      flow_q: 'เป็น Checked Exception หรือไม่?', flow_q_sub: 'สืบทอดจาก Exception แต่ไม่ใช่ RuntimeException?',
+      flow_yes: 'ใช่ → Checked',
+      flow_yes_body: `คุณ<strong style="color:var(--text)">ต้อง</strong>เลือก:<br>• ครอบด้วย <code style="color:var(--accent2)">try-catch</code><br>• หรือเพิ่ม <code style="color:var(--accent2)">throws IOException</code> ในเมธอด`,
+      flow_no: 'ไม่ใช่ → Unchecked',
+      flow_no_body: `การจัดการเป็น<strong style="color:var(--text)">ทางเลือก</strong>แต่แนะนำ:<br>• แก้ไขสาเหตุต้นตอ (ตรวจสอบ input)<br>• หรือจับมันหากสามารถกู้คืนได้`,
+      code_checked_header: '✓ Checked — ต้องจัดการ', code_unchecked_header: '✗ Unchecked — ไม่บังคับ',
+      code_ex1: 'FileNotFoundException.java', code_ex2: 'BufferedReader พร้อม try-with-resources.java',
+      code_ex3: 'NIO — NoSuchFileException.java', code_ex4: 'Multi-catch (Java 7+).java',
+      th1: 'ข้อยกเว้น', th2: 'แพ็กเกจ', th3: 'ประเภท', th4: 'เมื่อเกิดขึ้น',
+      td1: 'ไฟล์ไม่มีอยู่หรือไม่สามารถเปิดได้', td2: 'ความล้มเหลว I/O ทั่วไป (ข้อผิดพลาดอ่าน/เขียน)',
+      td3: 'ถึงจุดสิ้นสุดของไฟล์โดยไม่คาดคิด', td4: 'ไม่พบเส้นทางไฟล์/ไดเรกทอรี (NIO)',
+      td5: 'สร้างไฟล์ที่มีอยู่แล้ว', td6: 'ไม่มีสิทธิ์อ่าน/เขียนไฟล์',
+      td7: 'ลบไดเรกทอรีที่ไม่ว่างเปล่า', td8: 'สตริงเส้นทางมีอักขระที่ไม่ถูกต้อง',
+      td9: 'Security Manager บล็อกการเข้าถึงไฟล์',
+      tip1_h: 'java.io กับ java.nio', tip1_p: `<code style="color:var(--accent2)">java.io</code> เป็น API แบบคลาสสิก <code style="color:var(--accent3)">java.nio.file</code> เป็นแบบสมัยใหม่ที่มีข้อยกเว้นเฉพาะเจาะจงและละเอียดกว่า`,
+      tip2_h: 'Try-with-resources', tip2_p: `ใช้ <code style="color:var(--accent)">try (...)</code> เสมอเพื่อปิด stream อัตโนมัติ ป้องกันการรั่วไหลของทรัพยากรแม้เกิดข้อยกเว้น`,
+      tip3_h: 'จับข้อยกเว้นเฉพาะก่อน', tip3_p: `จับข้อยกเว้นเฉพาะก่อนข้อยกเว้นทั่วไปเสมอ วาง <code style="color:var(--accent2)">IOException</code> ไว้เป็นอันดับสุดท้าย`,
+      tip4_h: 'Checked Exception', tip4_p: `<code style="color:var(--accent2)">IOException</code> เป็น <strong>checked exception</strong> — คุณต้องจัดการหรือประกาศ <code style="color:var(--green)">throws</code> ในลายเซ็นของเมธอด`,
+      tip5_h: 'Multi-catch (Java 7+)', tip5_p: `รวมประเภทข้อยกเว้นที่เกี่ยวข้องด้วย <code style="color:var(--accent)">|</code> ในบล็อก catch เดียวเพื่อลดการซ้ำซ้อนของโค้ด`,
+      tip6_h: 'ใช้ NIO สำหรับโค้ดใหม่', tip6_p: `ใช้ <code style="color:var(--accent3)">java.nio.file.Files</code> และ <code style="color:var(--accent3)">Paths</code> ในโปรเจกต์ใหม่ — ข้อยกเว้นดีกว่า, atomicity, และประสิทธิภาพดีกว่า`,
+      footer1: 'ข้อยกเว้นไฟล์ Java — คู่มืออ้างอิง', footer2: '☕ เปิดหน้านี้ไว้ขณะเขียนโค้ด',
+      btn: 'EN / English',
+    }
+  };
+
+  function applyTranslation(t) {
+    const sections = document.querySelectorAll('section');
+
+    document.querySelector('.badge').textContent = t.badge;
+    document.querySelector('h1').innerHTML = t.h1;
+    document.querySelector('.subtitle').innerHTML = t.subtitle;
+
+    // Section 01 — Basics
+    sections[0].querySelector('.section-label').textContent = t.sec01;
+    sections[0].querySelector('h2').textContent = t.h2_01;
+    sections[0].querySelector('p').innerHTML = t.sec01_body;
+
+    // Section 03 — Types (cards)
+    sections[1].querySelector('.section-label').textContent = t.sec03;
+    sections[1].querySelector('h2').textContent = t.h2_03;
+    sections[1].querySelectorAll('.card').forEach((card, i) => {
+      const n = i + 1;
+      card.querySelector('h3').textContent = t['card' + n + '_title'];
+      card.querySelector('p').textContent = t['card' + n + '_desc'];
+      card.querySelector('.trigger').innerHTML = t['card' + n + '_trigger'];
+    });
+
+    // Section 04 — Checked vs Unchecked
+    sections[2].querySelector('.section-label').textContent = t.sec04;
+    sections[2].querySelector('h2').textContent = t.h2_04;
+    const checkedBox = sections[2].querySelector('.compare-box.checked');
+    checkedBox.querySelector('h3').textContent = t.checked_title;
+    checkedBox.querySelector('.sub').textContent = t.checked_sub;
+    checkedBox.querySelectorAll('li').forEach((li, i) => { li.innerHTML = t['checked_li' + (i + 1)]; });
+    const uncheckedBox = sections[2].querySelector('.compare-box.unchecked');
+    uncheckedBox.querySelector('h3').textContent = t.unchecked_title;
+    uncheckedBox.querySelector('.sub').textContent = t.unchecked_sub;
+    uncheckedBox.querySelectorAll('li').forEach((li, i) => { li.innerHTML = t['unchecked_li' + (i + 1)]; });
+
+    const decisionFlow = sections[2].querySelector('.decision-flow');
+    decisionFlow.previousElementSibling.textContent = t.flow_intro;
+    const flowText = decisionFlow.querySelector('.flow-text');
+    flowText.querySelector('strong').textContent = t.flow_q;
+    flowText.querySelector('span').textContent = t.flow_q_sub;
+    const flowSteps = decisionFlow.querySelectorAll('.flow-row')[1].querySelectorAll('.flow-step');
+    flowSteps[0].children[0].querySelector('span').textContent = t.flow_yes;
+    flowSteps[0].children[1].innerHTML = t.flow_yes_body;
+    flowSteps[1].children[0].querySelector('span').textContent = t.flow_no;
+    flowSteps[1].children[1].innerHTML = t.flow_no_body;
+    const inlineCodeHeaders = decisionFlow.nextElementSibling.querySelectorAll('.code-title');
+    if (inlineCodeHeaders[0]) inlineCodeHeaders[0].textContent = t.code_checked_header;
+    if (inlineCodeHeaders[1]) inlineCodeHeaders[1].textContent = t.code_unchecked_header;
+
+    // Section 05 — Quick Reference
+    sections[3].querySelector('.section-label').textContent = t.sec05;
+    sections[3].querySelector('h2').textContent = t.h2_05;
+    sections[3].querySelectorAll('th').forEach((th, i) => { th.textContent = t['th' + (i + 1)]; });
+    sections[3].querySelectorAll('tbody tr').forEach((row, i) => {
+      row.querySelectorAll('td')[3].textContent = t['td' + (i + 1)];
+    });
+
+    // Section 06 — Code Examples
+    sections[4].querySelector('.section-label').textContent = t.sec06;
+    sections[4].querySelector('h2').textContent = t.h2_06;
+    sections[4].querySelectorAll('.code-title').forEach((el, i) => { el.textContent = t['code_ex' + (i + 1)]; });
+
+    // Section 07 — Best Practices
+    sections[5].querySelector('.section-label').textContent = t.sec07;
+    sections[5].querySelector('h2').textContent = t.h2_07;
+    sections[5].querySelectorAll('.tip').forEach((tip, i) => {
+      tip.querySelector('h4').textContent = t['tip' + (i + 1) + '_h'];
+      tip.querySelector('p').innerHTML = t['tip' + (i + 1) + '_p'];
+    });
+
+    document.querySelectorAll('footer span').forEach((el, i) => { el.textContent = t['footer' + (i + 1)]; });
+    document.getElementById('translate-btn').textContent = t.btn;
+    document.body.style.fontFamily = currentLang === 'th' ? "'Kanit', sans-serif" : "'Syne', sans-serif";
+  }
+
+  let currentLang = 'en';
+  document.getElementById('translate-btn').addEventListener('click', function () {
+    currentLang = currentLang === 'en' ? 'th' : 'en';
+    applyTranslation(TRANSLATIONS[currentLang]);
+  });
+</script>
+</body>
+</html>
